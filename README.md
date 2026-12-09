@@ -25,9 +25,45 @@ flowchart LR
 ```
 
 DemoLogic validates requests and saves answers, usage and recovery state. Demo
-Radar owns event data, background jobs, staff permissions and publication. The
-[provider guide](docs/provider-settings.md) lists the reviewed Hetzner Qwen,
-Google Gemini and OpenAI profiles and explains how to enable them.
+Radar owns event data, background jobs, staff permissions and publication.
+Staging and production default to OpenAI Sol 6.2 for new tagging and
+daily-summary runs. The [provider guide](docs/provider-settings.md) lists the
+reviewed profiles and explains their configuration.
+
+### Deployed provider settings
+
+As of 9 December 2026 (Berlin time), Hetzner is disabled in staging and
+production because inference on the deployed account is now paid. Its profiles,
+credentials and saved results are retained; disabling calls does not retire the
+provider or delete earlier work.
+
+This is an operator configuration change, not a source-code release:
+
+- DemoLogic sets `DEMOLOGIC_FREE_TIER_CONFIRMED=false` to block new Hetzner
+  calls, including explicitly selected Hetzner profiles.
+- `DEMOLOGIC_OPENAI_ENABLED=true`,
+  `DEMOLOGIC_CONFIG_ID=openai-sol-6-2-v4-v1` and
+  `DEMOLOGIC_SUMMARY_CONFIG_ID=openai-sol-6-2-daily-v1` select Sol 6.2.
+  OpenAI credentials and spending settings remain in private configuration.
+- Radar sets `DEMOLOGIC_TAGS_FREE_TIER_CONFIRMED=false` and
+  `DEMOLOGIC_PROVIDER_SETTINGS_ENABLED=true`. Its audited provider defaults
+  select those same two Sol 6.2 profiles for new runs. Existing jobs retain
+  their saved contracts; changing defaults does not retarget them.
+
+Radar displays a spending warning starting at **$2**. DemoLogic enforces a
+**$10 hard cap per UTC day**. Staging and production have separate ledgers, so this is not a combined
+$10 allowance across both environments.
+
+For a settings change, drain AI admission, back up private configuration and
+saved state, then recreate DemoLogic and Radar's worker and active API using
+the existing images. Verify provider availability, defaults, spending controls
+and saved-result preservation before restoring admission. A container restart
+alone does not reload changed Compose environment values.
+
+Re-enabling Hetzner requires reviewing its current pricing and adding approved
+paid-call accounting and limits first. Do not restore the old free-account
+confirmation for a paid account. See [environment settings](docs/environment.md)
+and [task execution](docs/task-execution.md) for configuration and recovery.
 
 ## How it helps Demo Radar
 

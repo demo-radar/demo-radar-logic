@@ -97,6 +97,15 @@ class DailySnapshot(BaseModel):
         return self
 
 
+class SummaryRetryApproval(BaseModel):
+    """Authorization from the trusted Radar admin workflow for one saved failure."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    predecessor_id: Identifier
+    actor: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+    reason: Annotated[str, StringConstraints(min_length=10, max_length=500)]
+
+
 class SummaryRequest(BaseModel):
     """One stable daily request; hash includes every supplied public fact."""
 
@@ -108,12 +117,15 @@ class SummaryRequest(BaseModel):
     snapshot_sha256: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
     snapshot: DailySnapshot
     execution: ExecutionContext | None = None
+    retry_approval: SummaryRetryApproval | None = None
 
     @model_validator(mode="after")
     def valid_hash(self):
         """Reject a mislabeled snapshot before a provider attempt is admitted."""
         if fingerprint(self.snapshot.model_dump()) != self.snapshot_sha256:
             raise ValueError("Snapshot fingerprint mismatch")
+        if self.retry_approval is not None and self.snapshot.language != "de":
+            raise ValueError("Retry approval requires a German snapshot")
         return self
 
 

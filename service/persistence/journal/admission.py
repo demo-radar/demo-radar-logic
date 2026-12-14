@@ -81,7 +81,18 @@ class AttemptAdmission:
                     "attempt_limit": attempt_limit,
                     "batch_attempt_limit": max_job_attempts,
                 }
-            if used >= attempt_limit:
+            approval = getattr(request, "retry_approval", None)
+            if approval is not None:
+                self._check_summary_retry(
+                    db,
+                    approval,
+                    execution,
+                    event_key,
+                    allowance_key,
+                    used,
+                    attempt_limit,
+                )
+            elif used >= attempt_limit:
                 raise AdmissionError("event_attempt_limit", 429)
             self._check_job(db, request, execution, event_id, max_job_attempts)
             db.execute(
@@ -108,8 +119,53 @@ class AttemptAdmission:
                     allowance_key if execution and execution["task"] == "daily-summary" else None
                 ),
             )
+            if approval is not None:
+                db.execute(
+                    "INSERT INTO summary_retry_overrides VALUES(?,?,?,?,?,?)",
+                    (
+                        allowance_key,
+                        request.request_id,
+                        approval.predecessor_id,
+                        approval.actor,
+                        approval.reason,
+                        datetime.now(UTC).isoformat(),
+                    ),
+                )
             db.execute("UPDATE control SET next_allowed=? WHERE id=1", (now + interval,))
         return None
+
+    @staticmethod
+    def _check_summary_retry(db, approval, execution, event_key, allowance_key, used, limit):
+        """Allow one additional admission only for an exhausted, confirmed failure."""
+        if not execution or execution["task"] != "daily-summary" or not allowance_key:
+            raise AdmissionError("summary_retry_unavailable", 409)
+        if (
+            used != limit
+            or db.execute(
+                "SELECT 1 FROM summary_retry_overrides WHERE allowance_key=?",
+                (allowance_key,),
+            ).fetchone()
+        ):
+            raise AdmissionError("summary_retry_unavailable", 409)
+        previous = db.execute(
+            """SELECT a.request_id, a.event_key, a.status, a.job_id, e.snapshot
+               FROM attempts a LEFT JOIN attempt_execution e USING(request_id)
+               WHERE e.allowance_key=? OR (e.request_id IS NULL AND a.event_key=?)
+               ORDER BY a.started_at DESC, a.rowid DESC""",
+            (allowance_key, event_key),
+        ).fetchall()
+        if (
+            not previous
+            or previous[0]["request_id"] != approval.predecessor_id
+            or previous[0]["event_key"] != event_key
+            or previous[0]["job_id"] != execution["job_id"]
+            or any(row["status"] != "failed" for row in previous)
+        ):
+            raise AdmissionError("summary_retry_unavailable", 409)
+        pinned = previous[0]["snapshot"]
+        origin = json.loads(pinned)["origin"] if pinned is not None else "legacy"
+        if execution["origin"] != origin:
+            raise AdmissionError("job_configuration_mismatch")
 
     @staticmethod
     def _replay(db, request, identity):

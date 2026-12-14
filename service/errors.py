@@ -45,6 +45,7 @@ MESSAGES = {
     "inference_busy_or_recovery_required": "An attempt is active or its outcome is uncertain. New work is blocked.",
     "provider_pacing": "Wait for the provider cooldown before submitting another attempt.",
     "event_already_completed_use_original_request": "This event input already has a result. Retrieve it using the original request ID.",
+    "summary_retry_unavailable": "This summary does not qualify for another attempt. Check its saved history and profile.",
     "event_attempt_limit": "This event has reached the operator-configured attempt limit.",
     "batch_limit": "This job has reached its event or total-attempt limit.",
     "invalid_provider_response": "The model response does not match the required output or metadata format.",

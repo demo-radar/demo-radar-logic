@@ -77,6 +77,12 @@ class JournalSchema:
             db.execute("""CREATE TRIGGER IF NOT EXISTS execution_snapshot_immutable
                 BEFORE UPDATE OF snapshot, allowance_key ON attempt_execution
                 BEGIN SELECT RAISE(ABORT, 'Execution snapshot is immutable'); END""")
+            db.execute("""CREATE TABLE IF NOT EXISTS summary_retry_overrides (
+                allowance_key TEXT PRIMARY KEY NOT NULL,
+                request_id TEXT UNIQUE NOT NULL REFERENCES attempts(request_id),
+                predecessor_id TEXT NOT NULL REFERENCES attempts(request_id),
+                actor TEXT NOT NULL, reason TEXT NOT NULL, approved_at TEXT NOT NULL
+            )""")
             self._backfill_execution(db)
             initialize_spending(db)
             initialize_monitoring(db)

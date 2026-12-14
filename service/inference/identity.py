@@ -5,7 +5,10 @@ from service.inference.results import fingerprint
 
 def request_data(request):
     """Omit the new optional field when an older caller did not supply it."""
-    return request.model_dump(exclude={"execution"} if request.execution is None else set())
+    omitted = {"execution"} if request.execution is None else set()
+    if getattr(request, "retry_approval", None) is None:
+        omitted.add("retry_approval")
+    return request.model_dump(exclude=omitted)
 
 
 def request_identity(request, config_sha256, mode, task):

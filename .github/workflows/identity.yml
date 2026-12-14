@@ -1,7 +1,7 @@
 name: Repository identity
 on:
   push:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
@@ -13,9 +13,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      # Always use trusted base-branch code. Never run the PR checkout or its scripts.
+      # Run identity checks from the PR base, or the triggering commit for other events.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
       - run: python3 -m unittest discover -s .github/scripts -p 'test_identity.py' -v
       - run: python3 .github/scripts/check_identity.py

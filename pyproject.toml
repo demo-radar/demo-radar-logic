@@ -30,9 +30,9 @@ notebooks = [
 semantic = [
     {include-group = "notebooks"},
     "torch>=2.6,<3",
-    "transformers>=5.10.1,<6",
+    "transformers>=5.25.0,<6",
     "sentencepiece>=0.2,<0.3",
-    "huggingface-hub>=1.5,<2",
+    "huggingface-hub>=2.4,<3",
 ]
 service = [
     "fastapi>=0.115,<1",

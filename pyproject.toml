@@ -21,8 +21,8 @@ dev = [
 notebooks = [
     "ipykernel>=6,<8",
     "ipywidgets>=8.1,<9",
-    "jupyterlab>=4,<5",
     "matplotlib>=3.10,<4",
+    "pillow",
     "nbclient>=0.10,<1",
     "python-dotenv>=1.1,<2",
     "scikit-learn>=1.7,<2",
@@ -42,6 +42,8 @@ service = [
 
 # Use CPU wheels on Linux/Windows; macOS uses the standard PyPI wheel.
 [tool.uv.sources]
+# Upstream ImageMath fix, pending a PyPI release.
+pillow = {git = "https://github.com/python-pillow/Pillow.git", rev = "f1d7ae17507a9131ee5f7599dd045a6ef4d40e08"}
 torch = [{index = "pytorch-cpu", marker = "sys_platform != 'darwin'"}]
 
 [[tool.uv.index]]

@@ -1,6 +1,6 @@
 # Running the notebooks
 
-The project uses Python 3.13; `uv.lock` records its dependency versions. For a clean public checkout, start with the [synthetic reproduction guide](reproducibility.md). You can launch Jupyter directly with `uv run --locked --group notebooks jupyter lab`; the private experiment notebooks still require the inputs listed below.
+The project uses Python 3.13; `uv.lock` records its dependency versions. For a clean public checkout, start with the [synthetic reproduction guide](reproducibility.md). Use your existing JupyterLab server or a notebook editor with the DemoLogic kernel. The project lockfile includes the kernel and notebook libraries. The private experiment notebooks still require the inputs listed below.
 
 The Docker instructions below describe an optional local Jupyter setup. Its Compose file is outside this repository, so it is not required or supplied by the public workflow.
 
@@ -36,6 +36,12 @@ uv run --locked --group notebooks python -m ipykernel install --user --name demo
 
 `uv sync` installs the locked project dependencies and obtains Python 3.13 if needed. The environment path keeps Linux packages inside the container instead of reusing a possible macOS `.venv` in the mounted checkout. Kernel registration makes this environment available to the Jupyter server that Compose already started.
 
+Matplotlib still handles the notebook charts. Pillow temporarily builds from a
+[pinned upstream fix](https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08).
+If building the kernel environment from scratch, install a C toolchain and the
+Pillow build prerequisites for JPEG and zlib. Return to a patched release wheel
+when one becomes available.
+
 Set `UV_PROJECT_ENVIRONMENT` again when opening a new container shell to run project commands. Repeat dependency installation and kernel registration after recreating the container unless those directories are persisted.
 
 ## 3. Open and run a notebook
@@ -66,8 +72,8 @@ If progress bars still render only as text, refresh JupyterLab. When the Jupyter
 
 Notebook 06 uses `dtype=torch.float32` when loading the model. Older copies used the deprecated `torch_dtype` argument; reload the saved notebook to pick up the change.
 
-The supported research environment now requires Transformers 5.10.1 or newer
-and Hugging Face Hub 1.5 or newer. The lockfile chooses the exact compatible
+The supported research environment requires Transformers 5.25 or newer
+and Hugging Face Hub 2.4 or newer. The lockfile chooses the exact compatible
 versions. These are optional research dependencies; the production service
 image installs only its `service` group.
 

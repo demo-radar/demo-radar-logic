@@ -210,8 +210,13 @@ These are **single-journal controls**, not a distributed billing system. Use one
 persistent journal per paid account; other apps or hosts using that account are
 outside this ledger. Do not use account aliases or another journal to raise a cap.
 Check provider billing limits as well. A new provider/currency or pricing change
-requires a reviewed pricing revision and tests. This pricing revision refuses new
-calls after 31 December 2026 rather than silently using outdated rates.
+requires a reviewed pricing revision and tests. The GPT-6.2 Sol revision is
+reviewed through 31 March 2027. [OpenAI's model pricing](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
+lists $2 input, $2.50 30-minute cache writes and $10 output per million tokens
+at standard short-context rates. The service reserves $2.50 for all input,
+uses the default service tier and keeps its 200,000-token input ceiling below
+the long-context pricing threshold. The other model records retain their
+existing expiry dates. Expired records still refuse new calls.
 
 ## Reconcile and roll back
 

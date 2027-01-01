@@ -1,6 +1,7 @@
 """OpenAI uses paid admission and the same task validation and replay behavior."""
 
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -8,6 +9,8 @@ from fastapi.testclient import TestClient
 
 from service.app import create_app
 from service.config import InferenceConfig
+from service.persistence import spending
+from service.persistence.journal.exceptions import AdmissionError
 from service.providers.hetzner import HetznerProvider
 from service.providers.models import MODEL_CATALOG, ModelId
 from service.summary.config import SummaryConfig
@@ -17,6 +20,7 @@ from tests.service.test_api import AUTH, ROOT, request, settings
 
 SOL_62_TAGGING = "openai-sol-6-2-v4-v1"
 SOL_62_SUMMARY = "openai-sol-6-2-daily-v1"
+SOL_62_REVIEWED_PRICE = MODEL_CATALOG[ModelId.OPENAI_SOL_62].pricing.copy()
 OPENAI_TAGGING_MODELS = [
     ("openai-v4-v1", ModelId.OPENAI_SOL_61),
     (SOL_62_TAGGING, ModelId.OPENAI_SOL_62),
@@ -43,6 +47,34 @@ def runtime(tmp_path, **changes):
         summary_enabled=True,
         **changes,
     )
+
+
+@pytest.mark.parametrize(
+    ("day", "admitted"),
+    [("2026-12-31", False), ("2027-01-01", True), ("2027-03-31", True), ("2027-04-01", False)],
+)
+def test_sol_62_price_review_window(tmp_path, monkeypatch, day, admitted):
+    for field in ("valid_from", "valid_until"):
+        monkeypatch.setitem(
+            MODEL_CATALOG[ModelId.OPENAI_SOL_62].pricing, field, SOL_62_REVIEWED_PRICE[field]
+        )
+
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return datetime.fromisoformat(day).replace(tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(spending, "datetime", Clock)
+    for config in (InferenceConfig(ROOT, SOL_62_TAGGING), SummaryConfig(ROOT, SOL_62_SUMMARY)):
+        if admitted:
+            assert (
+                spending.policy(runtime(tmp_path), config)["version"]
+                == "gpt-6.2-sol-standard-2027-01-01"
+            )
+        else:
+            with pytest.raises(AdmissionError) as failure:
+                spending.policy(runtime(tmp_path), config)
+            assert failure.value.code == "pricing_review_required"
 
 
 def tag_request(profile_id="openai-v4-v1"):

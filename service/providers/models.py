@@ -62,11 +62,12 @@ MODEL_CATALOG[ModelId.OPENAI_SOL_61] = ModelDefinition(
 MODEL_CATALOG[ModelId.OPENAI_SOL_62] = ModelDefinition(
     provider="openai",
     pricing={
-        "version": "gpt-6.2-sol-standard-2026-11-25",
+        "version": "gpt-6.2-sol-standard-2027-01-01",
         "currency": "USD",
         "model": ModelId.OPENAI_SOL_62,
-        "valid_from": "2026-11-25",
-        "valid_until": "2026-12-31",
+        "valid_from": "2027-01-01",
+        "valid_until": "2027-03-31",
+        # Reserve the standard 30-minute cache-write rate for all input.
         "input_microusd_per_token": "2.50",
         "output_microusd_per_token": "10",
         "maximum_input_tokens": 200000,

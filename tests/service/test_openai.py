@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from service.app import create_app
 from service.config import InferenceConfig
-from service.errors import AdmissionError
 from service.persistence import spending
+from service.persistence.journal.exceptions import AdmissionError
 from service.providers.hetzner import HetznerProvider
 from service.providers.models import MODEL_CATALOG, ModelId
 from service.summary.config import SummaryConfig
